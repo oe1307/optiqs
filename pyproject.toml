@@ -38,6 +38,9 @@ optiqs = ["py.typed"]
 [tool.ruff]
 target-version = "py39"
 
+[tool.ruff.lint]
+extend-select = ["ANN"]
+
 [tool.ruff.lint.pyupgrade]
 keep-runtime-typing = true
 
