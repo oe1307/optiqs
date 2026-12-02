@@ -7,7 +7,7 @@ Sparse CSR data is stored as CSR components to avoid densification.
 from __future__ import annotations
 
 from os import PathLike
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from scipy.sparse import csr_array
@@ -105,7 +105,7 @@ def load_state(filename: str | PathLike[str]) -> Qobj:
         if not required.issubset(archive.files):
             raise ValueError("Invalid quantum state file: missing required fields")
 
-        def scalar(key: str) -> Any:
+        def scalar(key: str) -> object:
             value = archive[key]
             if value.shape != ():
                 raise ValueError(f"Invalid quantum state file: {key} must be scalar")
@@ -134,7 +134,7 @@ def load_state(filename: str | PathLike[str]) -> Qobj:
             qtype = Qtype(scalar("qtype"))
         except (ValueError, TypeError) as exc:
             raise ValueError("Invalid quantum state file: unknown qtype") from exc
-        tol = float(scalar("tol"))
+        tol = float(cast(float, scalar("tol")))
         data = archive["data"]
 
         if backend == "csr":

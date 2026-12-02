@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import sparse
 
 from optiqs.core.q_obj import Qobj, Qtype
@@ -54,7 +55,7 @@ def _validate(operator: Qobj, state: Qobj) -> None:
             raise ValueError("PyTorch operator and state must use the same device")
 
 
-def _scalar(value: Any) -> float | complex:
+def _scalar(value: ArrayLike) -> float | complex:
     """Convert a NumPy/SciPy scalar into a Python scalar (not a 1x1 array)."""
     scalar = np.asarray(value).item()
     return complex(scalar) if isinstance(scalar, complex) else float(scalar)

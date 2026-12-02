@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import scipy as sp
-from numpy.typing import DTypeLike, NDArray
+from numpy.typing import ArrayLike, DTypeLike, NDArray
 
 from optiqs._compat import NotImplementedType
 from optiqs.utils import _to_numpy_dtype, get_device
@@ -342,7 +342,17 @@ class Qobj:
 
         return axis_index(row), axis_index(col)
 
-    def __getitem__(self, key: int | slice | tuple[int | slice, int | slice]) -> Any:
+    def __getitem__(
+        self, key: int | slice | tuple[int | slice, int | slice]
+    ) -> (
+        np.generic
+        | np.ndarray
+        | sp.sparse.sparray
+        | torch.Tensor
+        | int
+        | float
+        | complex
+    ):
         """Return a matrix element or an independent, backend-native slice.
 
         Two integer indices return a NumPy/SciPy scalar or a zero-dimensional
@@ -370,7 +380,7 @@ class Qobj:
         return data[index].clone()
 
     def __setitem__(
-        self, key: int | slice | tuple[int | slice, int | slice], value: Any
+        self, key: int | slice | tuple[int | slice, int | slice], value: object
     ) -> None:
         """Update selected entries in place without changing dims or qtype.
 
@@ -384,7 +394,7 @@ class Qobj:
 
         data = self._data
         if isinstance(data, np.ndarray):
-            data[index] = value
+            data[index] = cast(ArrayLike, value)
             return
 
         if isinstance(data, sp.sparse.csr_array):
@@ -407,7 +417,8 @@ class Qobj:
         # device without detaching existing Tensor inputs.
         if isinstance(value, (list, tuple, np.ndarray)):
             value = torch.as_tensor(value, device=data.device)
-        data[index] = value
+        # The tensor backend validates scalar/array assignment at runtime.
+        data[index] = cast(Any, value)
 
     @staticmethod
     def _binary_data(
@@ -470,7 +481,7 @@ class Qobj:
 
         return isinstance(other, torch.Tensor) and other.ndim == 0
 
-    def _shift_identity(self, scalar: Any) -> Qobj:
+    def _shift_identity(self, scalar: Number | torch.Tensor) -> Qobj:
         """Return A + scalar*I, defined for square operators only."""
         if self.qtype != Qtype.oper or self.dims[0] != self.dims[1]:
             raise TypeError(
@@ -480,12 +491,14 @@ class Qobj:
 
         data = self._data
         size = data.shape[0]
+        # Number's static interface does not declare arithmetic operators.
+        multiplier = cast(Any, scalar)
 
         if isinstance(data, sp.sparse.csr_array):
             # eye_array returns a sparse array (not the legacy csr_matrix).
             sparse_identity = sp.sparse.eye_array(size, format="csr", dtype=data.dtype)
             return Qobj(
-                data + scalar * sparse_identity,
+                data + multiplier * sparse_identity,
                 dims=self.dims,
                 qtype=self.qtype,
                 tol=self._tol,
@@ -494,7 +507,7 @@ class Qobj:
         if isinstance(data, np.ndarray):
             numpy_identity = np.eye(size, dtype=data.dtype)
             return Qobj(
-                data + scalar * numpy_identity,
+                data + multiplier * numpy_identity,
                 dims=self.dims,
                 qtype=self.qtype,
                 tol=self._tol,
@@ -506,7 +519,7 @@ class Qobj:
             raise TypeError(f"Unsupported data type: {type(data)}")
         torch_identity = torch.eye(size, dtype=data.dtype, device=data.device)
         return Qobj(
-            data + scalar * torch_identity,
+            data + multiplier * torch_identity,
             dims=self.dims,
             qtype=self.qtype,
             tol=self._tol,

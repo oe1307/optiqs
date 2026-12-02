@@ -20,6 +20,7 @@ from numbers import Integral, Real
 from typing import TYPE_CHECKING
 
 import numpy as np
+from numpy.typing import NDArray
 from scipy.sparse import csr_array
 from scipy.special import gammaln
 
@@ -1708,7 +1709,7 @@ def _dephase_sparse_vector(
     return csr_array((result_data, col_indices, indptr), shape=(size, size))
 
 
-def _index_groups(labels: np.ndarray):
+def _index_groups(labels: np.ndarray) -> Iterator[NDArray[np.intp]]:
     """Basis indices sharing a joint photon count, each visited exactly once."""
     order = np.argsort(labels, kind="stable")
     ordered_labels = labels[order]
