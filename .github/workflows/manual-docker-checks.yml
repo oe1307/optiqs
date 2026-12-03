@@ -1,0 +1,35 @@
+name: Manual Docker checks
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    name: Runtime (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and run runtime checks
+        run: sh bin/test_setup.sh runtime "${{ matrix.python-version }}"
+
+  static-analysis:
+    name: Static analysis (Python 3.13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and run static checks
+        env:
+          DEV_PYTHON_VERSION: '3.13'
+        run: sh bin/test_setup.sh dev-check
